@@ -7,13 +7,17 @@ Measured using the unmodified upstream **OpenMessaging Benchmark (OMB)** Java Ka
 
 ## 75,000 msg/s Matched RF=1 Trials (Batched Produce)
 
-Across three matched 75,000 msg/s RF=1 trials passing both restart checks:
+Three completed runs of the batched-produce gateway with SQL 0.1.7 passed both restart checks. The client ran on a separate host. Attempt 3 stopped during artifact handoff and was excluded from the paired comparison.
 
 | Trial | pg_broker End-to-End p99 | Apache Kafka 3.6.1 End-to-End p99 | Restart Checks |
 | --- | ---: | ---: | --- |
 | Trial 1 | **148 ms** | 188 ms | Passed |
 | Trial 2 | **96 ms** | 206 ms | Passed |
-| Trial 3 | **127 ms** | 220 ms | Passed |
+| Trial 4 | **127 ms** | 220 ms | Passed |
+
+## 110,000 msg/s offered load
+
+The December 7 revalidation covered one RF=1 pair. Kafka averaged 109,992 messages/s and pg_broker averaged 94,035 messages/s. Both recorded zero publish errors. Broker scheduling-delay p99 reached the 60-second histogram cap. The systems achieved different rates under this load, so the pair cannot establish equal-throughput latency or a sustainable capacity limit.
 
 ## 10,000 msg/s Fixed-Load Progression (RF=1)
 

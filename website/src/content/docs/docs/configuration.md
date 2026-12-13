@@ -7,14 +7,17 @@ description: Gateway environment variables, retention SQL, and operational bound
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | *(local dev DSN)* | PostgreSQL connection string (`libpq`/`tokio-postgres` format). |
-| `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` | *(unset)* | Alternative discrete PostgreSQL connection parameters when `DATABASE_URL` is unset (`PGPORT` defaults to `5432`). |
+| `DATABASE_URL` | `host=127.0.0.1 port=55432 user=postgres dbname=postgres sslmode=disable` | PostgreSQL connection string (`libpq`/`tokio-postgres` format). |
+| `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` / `PGDATABASE` | *(unset)* | Alternative discrete PostgreSQL connection parameters when `DATABASE_URL` is unset (`PGPORT` defaults to `5432`; setting `PGHOST` requires `PGUSER`, `PGPASSWORD`, and `PGDATABASE`). |
 | `PGSSLROOTCERT` | *(unset)* | Path to PEM CA certificate bundle enabling verified PostgreSQL TLS. |
 | `LISTEN_ADDR` | `127.0.0.1:9092` | TCP bind address for the Kafka listener (may differ per gateway process). |
 | `ADVERTISED_HOST` | `127.0.0.1` | Shared host advertised in `Metadata` and `FindCoordinator` responses. |
 | `ADVERTISED_PORT` | `9092` | Shared port advertised to Kafka clients. |
-| `HEALTH_ADDR` | *(unset)* | Optional HTTP address serving `/health` and `/ready` probes. |
+| `HEALTH_ADDR` | *(unset)* | Optional HTTP address serving `/live` and `/ready` probes. |
 | `PG_BROKER_TRACE_RETENTION` | *(unset)* | Set to `1` to emit retention sweep diagnostic traces. |
+| `PG_BROKER_OUTBOX_RELAY` | enabled when authorized | Set to `0` to disable the automatic relay. The gateway detects execute permission at startup. |
+| `OUTBOX_BATCH_SIZE` | `500` | Rows per relay call, clamped to 1–4,096. |
+| `OUTBOX_POLL_MS` | `100` | Fallback wait between relay attempts, clamped to 10–60,000 milliseconds. Commit notifications can wake the relay earlier. |
 
 ## Topic Retention
 

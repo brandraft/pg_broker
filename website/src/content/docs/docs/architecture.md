@@ -30,3 +30,7 @@ description: How pg_broker maps Kafka topics, offsets, fetches, consumer groups,
 - Default retention is **7 days** measured from **broker append time** (not producer timestamps).
 - Gateways run an idempotent sweep every 30 seconds removing up to 4,096 expired prefix batches per transaction under the partition lock and advancing `earliest` (inclusive; `latest`/high watermark is exclusive).
 - Retention is batch-granular and prefix-only (backward clock jumps cannot create holes). Offset commits never pin records, and retention never resets committed offsets.
+
+## SQL publishing
+
+A transaction can enqueue a row in `broker.outbox` alongside its domain writes. After commit, an authorized gateway invokes the database relay, which appends batches and deletes the corresponding outbox rows in one transaction. The direct `broker_publish` path appends within the caller’s transaction. See [Outbox behavior and errors](../outbox/).

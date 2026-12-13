@@ -5,15 +5,17 @@ description: Extension upgrades, pg_dump/pg_restore, and running the native test
 
 ## Extension Upgrades
 
-The default SQL version is `0.1.7` (upgrading incrementally from `0.1.0` to add retention indexes, indexed tail-fetch seeks, commit-time `NOTIFY` hints, bulk/binary read and write APIs, and retention no-op early exits without discarding data):
+The packaged extension defaults to `0.2.0`. Install the matching shared library, control file, and update scripts before running the SQL upgrade in each database. The update from `0.1.21` adds the outbox table, its notification trigger, and the publish, enqueue, and relay functions.
 
 ```sql
-ALTER EXTENSION pg_broker UPDATE TO '0.1.7';
+ALTER EXTENSION pg_broker UPDATE TO '0.2.0';
 ```
 
 Deploy matching gateway, extension binary, and SQL artifacts together. Rolling upgrades across future incompatible schemas are not currently supported.
 
 ## Backup & Restore
+
+Version 0.2.0 registers pending outbox rows and their identity sequence for extension configuration dumps. After restoration, check the gateway role’s relay grant before enabling processing.
 
 Extension tables are registered for `pg_dump` data inclusion. Logical backup/restore (`pg_dump`/`pg_restore`) into a fresh cluster preserves topics, retained bounds, records, and independent consumer group offsets.
 

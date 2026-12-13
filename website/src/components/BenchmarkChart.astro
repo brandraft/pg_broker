@@ -39,9 +39,9 @@ import { withBase } from '../utils/paths';
   </div>
 
   <p class="bench-note">
-    At 10,000 msg/s fixed load, binary read/write extensions (<code class="mono">0.1.5+</code>) cut{' '}
-    <code class="mono">pg_broker</code> end-to-end p99 from 563 ms down to 16 ms (Kafka: 10 ms). All
-    three 75k msg/s matched trials passed both restart checks.{' '}
+    A later RF=1 probe offered 110,000 messages/s. The broker averaged 94,035 messages/s
+    and Kafka averaged 109,992. The broker’s scheduling delay reached the 60-second histogram cap,
+    indicating overload. The chart above shows end-to-end latency at the earlier 75k load.
     <a href={withBase('/docs/benchmarks/')}>See full methodology &amp; caveats</a>.
   </p>
 

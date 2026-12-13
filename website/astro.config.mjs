@@ -28,6 +28,7 @@ export default defineConfig({
           href: 'https://github.com/justusepostgres/pg_broker',
         },
       ],
+      components: { PageTitle: './src/components/DocsTitle.astro' },
       customCss: ['./src/styles/starlight.css'],
       head: [
         {

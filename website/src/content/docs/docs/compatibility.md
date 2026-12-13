@@ -3,7 +3,7 @@ title: Kafka Protocol Compatibility
 description: Supported Kafka 0.11-era APIs, error mappings, and client compatibility scope.
 ---
 
-`pg_broker` advertises a bounded Kafka 0.11-era API subset. Unsupported API keys/versions, compression codecs, transactions, or replica fetches are rejected explicitly rather than silently ignored.
+`pg_broker` advertises a bounded Kafka 0.11-era API subset. Unknown API keys or versions, transactional produce requests, and replica fetches close the connection. Unsupported batch compression or transaction/control attributes yield record-batch error code 2. PostgreSQL transactional publishing uses the [SQL outbox APIs](../outbox/).
 
 ## Supported APIs
 

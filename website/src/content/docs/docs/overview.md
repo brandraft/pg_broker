@@ -18,3 +18,5 @@ description: PostgreSQL-backed partitioned event log with a stateless Rust Kafka
 Verified compatibility targets are **`kafka-python` 2.0.2** and **`confluent-kafka` 2.6.1 (`librdkafka` 2.6.1)** on Python 3.11 using their ordinary producer, consumer, and admin APIs with automatic broker-version detection, plus Java Kafka `3.6.1` OpenMessaging Benchmark smoke coverage.
 
 See [Kafka Protocol Compatibility](../compatibility/) for the exact supported API subset and error-code mappings.
+
+For application writes that must also produce an event, v0.2.0 provides a transactional outbox and a direct SQL publish function. See [Transactional Outbox Pattern](../outbox/).

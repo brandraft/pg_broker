@@ -9,7 +9,7 @@ Because `pg_broker` stores the Kafka event log directly inside PostgreSQL, you g
 
 ## 1. Outbox Table + Automatic Gateway Relay (`broker.outbox`)
 
-Insert into your domain tables and `broker.outbox` in the same PostgreSQL transaction:
+The examples assume the domain tables and destination topics exist. Insert into your domain tables and `broker.outbox` in the same PostgreSQL transaction:
 
 ```sql
 BEGIN;
@@ -46,28 +46,36 @@ SELECT public.broker_outbox_enqueue(
    - Groups rows by `(topic, partition)` using explicit `partition` or Apache Kafka's `murmur2` key partitioner.
    - Encodes valid uncompressed Kafka magic-2 record batches (with CRC32C) in-process inside PostgreSQL—payload bytes never cross the network during relay.
    - Appends batches to `broker.batches` (firing `pg_notify('pg_broker_records', ...)` to wake Kafka consumers) and **atomically deletes** the relayed rows from `broker.outbox`.
-4. Rows targeting a topic that has not been created yet remain safely in `broker.outbox` until the topic exists.
+4. Rows with unknown topics, invalid partitions, or malformed headers remain pending. Inspect the oldest rows when progress stalls. Each pass starts at the lowest visible IDs, so a batch filled with skipped rows can delay later valid rows.
 
 ## 2. Direct Inline Transactional Publish (`public.broker_publish`)
 
-When you want immediate zero-lag visibility on `COMMIT` without passing through `broker.outbox`:
+To make the event visible at the same commit as the domain write, check the JSON result inside the transaction. A nonzero error code is an application result and does not itself raise a PostgreSQL exception.
 
 ```sql
 BEGIN;
 INSERT INTO public.payments (id, amount) VALUES (99, 49.00);
 
-SELECT public.broker_publish(
-    topic     => 'payments',
-    value     => '{"payment_id":99,"amount":49.00}'::bytea,
-    key       => 'pay-99'::bytea,
-    headers   => '{"source":"billing"}'::jsonb,
-    partition => NULL
-);
+DO $publish$
+DECLARE
+    result jsonb;
+BEGIN
+    result := public.broker_publish(
+        topic => 'payments', value => '{"payment_id":99,"amount":49.00}'::bytea,
+        key => 'pay-99'::bytea, headers => '{"source":"billing"}'::jsonb
+    );
+    IF (result->>'error')::integer IS DISTINCT FROM 0 THEN
+        RAISE EXCEPTION 'broker_publish failed: %', result;
+    END IF;
+END;
+$publish$;
 COMMIT;
 ```
 
-- Returns `{"error": 0, "partition": <p>, "offset": <off>}` on success, or Kafka error code `3` if the topic/partition does not exist.
+- Returns `{"error": 0, "partition": <p>, "offset": <off>}` on a successful append. Code `3` indicates an unknown topic or partition. Code `2` can indicate invalid headers or an unencodable batch.
 - If the transaction rolls back, `broker.batches`, `broker.partitions.next_offset`, and the wakeup notification all roll back atomically.
+
+With no explicit partition, a non-null key uses Kafka-compatible murmur2 routing. For a null key the relay uses the outbox row ID modulo the partition count; inline publish uses partition zero.
 
 ## Headers Format
 

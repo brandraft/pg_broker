@@ -19,22 +19,26 @@ See [`deploy/cnpg/README.md`](https://github.com/justusepostgres/pg_broker/blob/
 ## Docker Compose (Local Development)
 
 ```sh
-docker compose up --build
+docker compose up --build -d
 BOOTSTRAP_SERVERS=127.0.0.1:9092 .venv/bin/python examples/client.py
 docker compose restart gateway
 ```
 
-Update `POSTGRES_PASSWORD` in `compose.yaml` before exposing PostgreSQL outside loopback. Kafka-side authentication and TLS are not implemented—keep the Kafka gateway endpoint on a trusted network.
+The Compose file binds both ports to loopback. If you change the database password, update the gateway’s `DATABASE_URL` as well. Kafka-side authentication and TLS are not implemented—keep the Kafka gateway endpoint on a trusted network.
 
 ## Least-Privilege Database Service Account
 
-For a restricted gateway role, grant `CONNECT` on the database and `EXECUTE` on the security-definer entry points (tables and internal functions are revoked from `PUBLIC`):
+The sample CNPG bootstrap grants core gateway privileges. For outbox processing, also grant execute on the relay function and restart the gateway. For a restricted gateway role, grant `CONNECT` on the database and `EXECUTE` on the security-definer entry points (tables and internal functions are revoked from `PUBLIC`):
 
 ```sql
+GRANT CONNECT ON DATABASE postgres TO broker_app;
 GRANT EXECUTE ON FUNCTION public.broker_call(jsonb) TO broker_app;
 GRANT EXECUTE ON FUNCTION public.broker_fetch_many(jsonb) TO broker_app;
 GRANT EXECUTE ON FUNCTION public.broker_fetch_binary(jsonb) TO broker_app;
 GRANT EXECUTE ON FUNCTION public.broker_append_bytes(text, integer, bytea) TO broker_app;
+GRANT EXECUTE ON FUNCTION public.broker_commit_many(jsonb) TO broker_app;
+-- Include this grant for gateways that should drain the v0.2.0 outbox.
+GRANT EXECUTE ON FUNCTION public.broker_outbox_relay(integer) TO broker_app;
 ```
 
-Older roles without newer grants automatically fall back to compatible paths. Restart gateways after adding grants to activate the faster binary read/write paths.
+The gateway detects optional fetch, append, and bulk commit functions at startup and can fall back to older paths. Without relay permission it leaves outbox rows pending. Restart gateways after adding grants to activate the faster binary read/write paths.

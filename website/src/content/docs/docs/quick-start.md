@@ -34,7 +34,11 @@ from kafka import KafkaConsumer, KafkaProducer
 from kafka.admin import KafkaAdminClient, NewTopic
 
 admin = KafkaAdminClient(bootstrap_servers="127.0.0.1:9092")
-admin.create_topics([NewTopic("events", num_partitions=2, replication_factor=1)])
+from kafka.errors import TopicAlreadyExistsError
+try:
+    admin.create_topics([NewTopic("events", num_partitions=2, replication_factor=1)])
+except TopicAlreadyExistsError:
+    pass
 admin.close()
 
 producer = KafkaProducer(bootstrap_servers="127.0.0.1:9092", acks="all")

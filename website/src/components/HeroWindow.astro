@@ -3,8 +3,8 @@ const snippets = [
   {
     id: 'setup',
     label: 'Setup',
-    code: `-- Enable extension in PostgreSQL 17
-CREATE EXTENSION pg_broker;
+    code: `# With PostgreSQL 17 running on local port 55432:
+psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -c 'CREATE EXTENSION IF NOT EXISTS pg_broker'
 
 # Start stateless Kafka TCP gateway (127.0.0.1:9092)
 export DATABASE_URL="host=127.0.0.1 port=55432 user=postgres dbname=postgres"
@@ -17,12 +17,13 @@ pg-broker-gateway`,
     label: 'Outbox',
     code: `-- Atomic domain write + Kafka event in ONE PostgreSQL transaction
 BEGIN;
+-- Assumes the orders table and events topic already exist.
 INSERT INTO public.orders (id, customer_id, total) VALUES (42, 7, 199.00);
 INSERT INTO broker.outbox (topic, key, value, headers)
 VALUES ('events', 'order-42'::bytea, '{"status":"created"}'::bytea, '{"source":"checkout"}'::jsonb);
 COMMIT;
--- Gateway wakes via LISTEN pg_broker_outbox, batches into magic-2 records,
--- appends to broker.batches, and deletes outbox rows atomically.`,
+-- After commit the gateway calls broker_outbox_relay(). PostgreSQL
+-- appends each relayed batch and deletes its outbox rows atomically.`,
   },
   {
     id: 'produce',
@@ -63,10 +64,11 @@ UPDATE broker.topics
 SET retention_ms = 3600000
 WHERE name = 'events';
 
--- Least-privilege grants for the gateway service role
+-- Example execution grants for an existing gateway role
 GRANT EXECUTE ON FUNCTION public.broker_call(jsonb) TO broker_app;
 GRANT EXECUTE ON FUNCTION public.broker_fetch_binary(jsonb) TO broker_app;
-GRANT EXECUTE ON FUNCTION public.broker_append_bytes(text, integer, bytea) TO broker_app;`,
+GRANT EXECUTE ON FUNCTION public.broker_append_bytes(text, integer, bytea) TO broker_app;
+GRANT EXECUTE ON FUNCTION public.broker_outbox_relay(integer) TO broker_app;`,
   },
 ];
 ---
